@@ -80,16 +80,20 @@ test('frame with an unknown scheme detaches the debugger from the tab, and the t
 });
 
 test('client controls the tab again after a frame with an unknown scheme detaches the debugger', {
-  annotation: { type: 'issue', description: 'https://github.com/microsoft/playwright/issues/42089' },
+  annotation: [
+    { type: 'issue', description: 'https://github.com/microsoft/playwright/issues/42089' },
+    { type: 'issue', description: 'https://github.com/microsoft/playwright/issues/44399' },
+  ],
 }, async ({ user, connectWithToken }) => {
   const client = await connectWithToken('worker');
   await client.navigate('SignIn');
   const detaches = await recordDebuggerDetach(user);
 
-  await addFrameWithUnknownScheme(user, 'SignIn');
-  await expect.poll(detaches).toHaveLength(1);
-
-  await client.expectControls('SignIn');
+  for (let count = 1; count <= 2; count++) {
+    await addFrameWithUnknownScheme(user, 'SignIn');
+    await expect.poll(detaches).toHaveLength(count);
+    await client.expectControls('SignIn');
+  }
   expect(await client.mcp.callTool({ name: 'browser_take_screenshot', arguments: {} })).toHaveResponse({
     code: expect.stringContaining('page.screenshot'),
   });
